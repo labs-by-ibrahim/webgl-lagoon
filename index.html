@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebGL Lagoon — LAB/21</title>
+    <meta
+      name="description"
+      content="LAB/21: Procedural tropical cave lagoon rendered with pure WebGPU (WGSL) and WebGL2 (GLSL) shaders, ping-pong water ripples, Voronoi caustics, koi fish, and painterly lighting."
+    />
+    <meta name="author" content="Ibrahim Raimi" />
+    <meta name="theme-color" content="#0d2226" />
+    <link rel="shortcut icon" href="/shared/favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="/src/scss/index.scss" />
+  </head>
+  <body class="loading">
+    <nav class="nav" aria-label="Site navigation">
+      <div class="nav__group">
+        <div class="nav__name" nav-anim>
+          Ibrahim <br />
+          Raimi
+        </div>
+
+        <div class="nav__desc" nav-anim>
+          WebGL Lagoon — LAB/21
+          <br />
+          <a
+            href="https://github.com/labs-by-ibrahim/webgl-lagoon"
+            class="link link--metis"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="lagoon-app">
+      <div id="lagoon-stage" class="lagoon-stage"></div>
+
+      <div id="lagoon-error" class="lagoon-error" role="alert" hidden></div>
+
+      <div class="hud-actions" role="toolbar" aria-label="Lagoon controls">
+        <button
+          id="btn-info"
+          class="icon-btn"
+          type="button"
+          title="About & controls"
+          aria-label="Toggle info panel"
+          aria-expanded="false"
+          aria-controls="info-panel"
+        >
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+            <circle cx="10" cy="6.2" r="1.05" fill="currentColor" />
+            <path d="M10 9.4V14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <aside
+        id="info-panel"
+        class="info-panel"
+        aria-label="About LAB/21 WebGL Lagoon"
+        hidden
+      >
+        <div class="info-panel__header">
+          <h1 class="info-panel__title">LAB/21 — WebGL Lagoon</h1>
+          <p class="info-panel__subtitle">
+            Pure WebGPU (WGSL) and WebGL2 (GLSL) tropical cave lagoon with ping-pong water ripples, Voronoi caustics, koi fish, and painterly lighting.
+          </p>
+          <p id="info-notice" class="info-panel__notice" role="status" hidden></p>
+        </div>
+
+        <details class="info-panel__group" open>
+          <summary class="info-panel__summary">
+            <span>Renderer &amp; Quality</span>
+            <span class="info-panel__chevron" aria-hidden="true">›</span>
+          </summary>
+          <div class="info-panel__group-body">
+            <div class="info-panel__footer">
+              <button class="panel-btn" type="button" data-backend="webgpu" aria-pressed="false">
+                WebGPU · WGSL
+              </button>
+              <button class="panel-btn" type="button" data-backend="webgl2" aria-pressed="false">
+                WebGL2 · GLSL
+              </button>
+            </div>
+
+            <div class="info-panel__footer info-panel__footer--spaced">
+              <button class="panel-btn" type="button" data-quality="performance" aria-pressed="false">
+                1.0x
+              </button>
+              <button class="panel-btn is-active" type="button" data-quality="balanced" aria-pressed="true">
+                1.5x
+              </button>
+              <button class="panel-btn" type="button" data-quality="ultra" aria-pressed="false">
+                2.0x
+              </button>
+            </div>
+
+            <dl class="info-panel__shortcuts info-panel__shortcuts--spaced">
+              <div class="info-panel__row">
+                <dt>Active Pipeline</dt>
+                <dd id="info-backend">Initializing…</dd>
+              </div>
+              <div class="info-panel__row">
+                <dt>Frame Rate</dt>
+                <dd id="info-fps">-- FPS</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+
+        <details class="info-panel__group" open>
+          <summary class="info-panel__summary">
+            <span>Atmosphere &amp; Water</span>
+            <span class="info-panel__chevron" aria-hidden="true">›</span>
+          </summary>
+          <div class="info-panel__group-body">
+            <div class="info-panel__footer">
+              <button class="panel-btn is-active" type="button" data-mood="midday" aria-pressed="true">
+                Midday
+              </button>
+              <button class="panel-btn" type="button" data-mood="golden" aria-pressed="false">
+                Golden
+              </button>
+              <button class="panel-btn" type="button" data-mood="moonlit" aria-pressed="false">
+                Moonlit
+              </button>
+            </div>
+
+            <label class="info-panel__slider">
+              <span class="info-panel__slider-meta">
+                <span>Water Clarity</span>
+                <span id="val-clarity">0.85</span>
+              </span>
+              <input
+                id="slider-clarity"
+                class="panel-range"
+                type="range"
+                min="0.25"
+                max="1"
+                step="0.01"
+                value="0.85"
+                aria-label="Lagoon water clarity"
+              />
+            </label>
+
+            <label class="info-panel__slider">
+              <span class="info-panel__slider-meta">
+                <span>Ripple Energy</span>
+                <span id="val-ripple-energy">1.00</span>
+              </span>
+              <input
+                id="slider-ripple-energy"
+                class="panel-range"
+                type="range"
+                min="0.25"
+                max="1.8"
+                step="0.05"
+                value="1.0"
+                aria-label="Water ripple energy"
+              />
+            </label>
+          </div>
+        </details>
+
+        <details class="info-panel__group">
+          <summary class="info-panel__summary">
+            <span>Shortcuts</span>
+            <span class="info-panel__chevron" aria-hidden="true">›</span>
+          </summary>
+          <div class="info-panel__group-body">
+            <dl class="info-panel__shortcuts">
+              <div class="info-panel__row">
+                <dt>Stir / Splash Water</dt>
+                <dd>Hover / Click &amp; Drag</dd>
+              </div>
+              <div class="info-panel__row">
+                <dt>Parallax &amp; Zoom</dt>
+                <dd>Move / Scroll</dd>
+              </div>
+              <div class="info-panel__row">
+                <dt>Lighting Moods</dt>
+                <dd>1–3 or Space</dd>
+              </div>
+              <div class="info-panel__row">
+                <dt>Switch Backend</dt>
+                <dd>Press R</dd>
+              </div>
+              <div class="info-panel__row">
+                <dt>Pause Simulation</dt>
+                <dd>Press P</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+
+        <div class="info-panel__actions">
+          <div class="info-panel__footer">
+            <button id="btn-pause" class="panel-btn" type="button" aria-pressed="false">
+              Pause
+            </button>
+            <button id="btn-reset-view" class="panel-btn" type="button">
+              Reset view
+            </button>
+            <button id="btn-snapshot" class="panel-btn" type="button">
+              Save picture
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/js/index.js"></script>
+  </body>
+</html>
